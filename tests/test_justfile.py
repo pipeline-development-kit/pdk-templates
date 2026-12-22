@@ -47,6 +47,36 @@ class JustfileTests(unittest.TestCase):
     def test_ci_does_not_depend_on_bootstrap(self):
         self.assertNotIn("bootstrap", recipe_dependencies(self.recipes["ci"]))
 
+    def test_ci_never_reaches_bootstrap_transitively(self):
+        closure, pending = [], ["ci"]
+        while pending:
+            name = pending.pop()
+            if name in closure:
+                continue
+            closure.append(name)
+            pending.extend(recipe_dependencies(self.recipes[name]))
+        self.assertNotIn("bootstrap", closure)
+        for name in closure:
+            with self.subTest(recipe=name):
+                self.assertNotIn("bootstrap", recipe_body_text(self.recipes[name]))
+
+    def test_gate_recipe_bodies_are_exact_and_cannot_swallow_failures(self):
+        expected = {
+            "bootstrap": "python3 -m pip install -r requirements-dev.txt",
+            "lint": "python3 scripts/check_json.py .\npython3 scripts/check_yaml.py .",
+            "test": "python3 -m unittest discover -s tests -t .\nsh tests/sync_spec_test.sh",
+            "test-all": "",
+            "ci": "",
+            "sync-spec": "sh scripts/sync-spec.sh",
+        }
+        for name, body in expected.items():
+            with self.subTest(recipe=name):
+                self.assertEqual(recipe_body_text(self.recipes[name]), body)
+        self.assertEqual(recipe_dependencies(self.recipes["lint"]), [])
+        self.assertEqual(recipe_dependencies(self.recipes["test"]), [])
+        self.assertEqual(recipe_dependencies(self.recipes["test-all"]), ["test"])
+        self.assertEqual(recipe_dependencies(self.recipes["sync-spec"]), [])
+
     def test_bootstrap_installs_pinned_dev_requirements(self):
         body = recipe_body_text(self.recipes["bootstrap"])
         self.assertIn("python3 -m pip install -r requirements-dev.txt", body)
