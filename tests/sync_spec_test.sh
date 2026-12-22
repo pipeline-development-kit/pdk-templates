@@ -14,14 +14,15 @@ trap 'rm -rf "$scratch"' EXIT INT TERM
 
 # The fake curl appends each argument on its own line to $scratch/curl-args, then fails.
 curl_log="$scratch/curl-args"
+FAKE_CURL_LOG=$curl_log
+export FAKE_CURL_LOG
 mkdir -p "$scratch/bin"
-{
-  echo '#!/bin/sh'
-  echo "log='$curl_log'"
-  echo 'for arg in "$@"; do printf "%s\n" "$arg" >> "$log"; done'
-  echo 'echo "fake curl: no network in tests" >&2'
-  echo 'exit 97'
-} > "$scratch/bin/curl"
+cat > "$scratch/bin/curl" <<'STUB'
+#!/bin/sh
+for arg in "$@"; do printf '%s\n' "$arg" >> "$FAKE_CURL_LOG"; done
+echo "fake curl: no network in tests" >&2
+exit 97
+STUB
 chmod +x "$scratch/bin/curl"
 PATH="$scratch/bin:$PATH"
 export PATH
