@@ -44,6 +44,32 @@ class CiWorkflowTests(unittest.TestCase):
         runs = [step["run"].strip() for step in steps if "run" in step]
         self.assertEqual(runs, ["just bootstrap", "just ci"])
 
+    def test_ci_job_steps_are_exactly_checkout_python_just_bootstrap_ci(self):
+        job = self.workflow["jobs"]["ci"]
+        self.assertEqual(set(job), {"runs-on", "timeout-minutes", "steps"})
+        expected = [
+            ("uses", "actions/checkout@", {"uses", "with"}),
+            ("uses", "actions/setup-python@", {"name", "uses", "with"}),
+            ("uses", "taiki-e/install-action@", {"name", "uses", "with"}),
+            ("run", "just bootstrap", {"name", "run"}),
+            ("run", "just ci", {"name", "run"}),
+        ]
+        steps = job["steps"]
+        self.assertEqual(len(steps), len(expected), "unexpected number of steps")
+        for step, (key, value, keys) in zip(steps, expected):
+            with self.subTest(step=step.get("name", step.get("uses"))):
+                self.assertEqual(set(step), keys)
+                if key == "uses":
+                    self.assertTrue(step["uses"].startswith(value), step["uses"])
+                else:
+                    self.assertEqual(step["run"], value)
+        self.assertEqual(steps[0]["with"], {"persist-credentials": False})
+
+    def test_workflow_has_no_conditions_or_ignored_failures(self):
+        for line in self.text.splitlines():
+            with self.subTest(line=line.strip()):
+                self.assertNotRegex(line, r"^\s*(?:-\s+)?(?:if|continue-on-error):")
+
     def test_tool_install_steps_pin_exact_versions(self):
         steps = self.workflow["jobs"]["ci"]["steps"]
         exact = r"^\d+\.\d+\.\d+$"
