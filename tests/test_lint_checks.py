@@ -121,3 +121,73 @@ class RepositoryIsLintCleanTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+NESTED_DIRS = [".github/workflows", "templates/ts", "tests/fixtures/other", "sub/deeper"]
+
+
+def load_module(name: str):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, REPO_ROOT / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class CheckersRecurseEverywhereTests(LintTreeMixin, unittest.TestCase):
+    """Neither checker may skip ordinary directories or stop recursing."""
+
+    def planted_tree(self, kind: str) -> tuple[Path, list[str]]:
+        if kind == "json":
+            bad = (LINT_FIXTURES / "malformed.json").read_text(encoding="utf-8")
+            dup = (LINT_FIXTURES / "duplicate.json").read_text(encoding="utf-8")
+            names = {"bad.json": bad, "dup.json": dup}
+        else:
+            bad = (LINT_FIXTURES / "malformed.yml").read_text(encoding="utf-8")
+            dup = (LINT_FIXTURES / "duplicate.yaml").read_text(encoding="utf-8")
+            names = {"bad.yml": bad, "dup.yaml": dup, "bad.yaml": bad}
+        files = {f"{d}/{n}": c for d in NESTED_DIRS for n, c in names.items()}
+        return self.make_tree(files), sorted(files)
+
+    def assert_every_path_reported(self, script: str, kind: str):
+        root, paths = self.planted_tree(kind)
+        result = run_script(script, cwd=root)  # no arguments: defaults to "."
+        self.assertEqual(result.returncode, 1, result.stderr)
+        reported = {line.split(":", 1)[0] for line in result.stderr.splitlines()}
+        reported = {str(Path(p)) for p in reported}
+        for rel in paths:
+            with self.subTest(path=rel):
+                self.assertIn(rel, reported)
+
+    def test_check_json_reports_every_planted_file_at_nested_paths(self):
+        self.assert_every_path_reported("check_json.py", "json")
+
+    def test_check_yaml_reports_every_planted_file_at_nested_paths(self):
+        self.assert_every_path_reported("check_yaml.py", "yaml")
+
+    def test_tests_fixtures_lint_is_the_only_fixture_exclusion(self):
+        for name in ("check_json", "check_yaml"):
+            with self.subTest(script=name):
+                module = load_module(name)
+                self.assertEqual(module.SKIP_PATHS, {Path("tests/fixtures/lint")})
+                self.assertEqual(
+                    module.SKIP_DIRS,
+                    {".git", "vendor", "node_modules", "target", ".venv", "__pycache__"},
+                )
+
+
+class CheckYamlMultiDocumentTests(LintTreeMixin, unittest.TestCase):
+    def test_check_yaml_reports_an_error_in_a_later_document(self):
+        root = self.copy_fixture("multidoc-bad.yml", "multi.yml")
+        result = run_script("check_yaml.py", root)
+        self.assertEqual(result.returncode, 1)
+        self.assertRegex(
+            result.stderr,
+            r"multi\.yml:4:1: expected the node content, but found '<stream end>'",
+        )
+
+    def test_check_yaml_accepts_valid_multi_document_files(self):
+        root = self.copy_fixture("multidoc-good.yml", "multi.yml")
+        result = run_script("check_yaml.py", root)
+        self.assertEqual(result.returncode, 0, result.stderr)
