@@ -180,5 +180,26 @@ sync_with_tarball "$tarball"
 curl_not_called; check $? "curl was called"
 finish
 
+# --- cross-check from outside the Python suite: the `test` recipe is exact ----
+# The Python suite pins every recipe body, but `python3 -m unittest ... || true`
+# would swallow that very check. This suite runs on its own line, so it checks
+# the unittest line cannot ignore failures.
+case=test_recipe_body_is_exact_so_the_python_suite_cannot_be_swallowed
+case_failed=0
+out=""
+err=""
+expected_body='python3 -m unittest discover -s tests -t .
+sh tests/sync_spec_test.sh'
+actual_body=$(cd "$repo" && just --dump --dump-format json | python3 -I -c '
+import json, sys
+recipe = json.load(sys.stdin)["recipes"]["test"]
+lines = ["".join(f if isinstance(f, str) else "{{...}}" for f in line) for line in recipe["body"]]
+deps = [d["recipe"] for d in recipe["dependencies"]]
+print("\n".join(lines + ["deps: %s" % deps]))
+' 2>&1)
+[ "$actual_body" = "$expected_body
+deps: []" ]; check $? "test recipe body is not exact: $actual_body"
+finish
+
 echo "sync-spec tests: $passes passed, $failures failed"
 [ "$failures" -eq 0 ]
