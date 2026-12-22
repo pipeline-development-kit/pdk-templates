@@ -8,9 +8,9 @@ import unittest
 
 from tests.helpers import REPO_ROOT, run
 
-# sha256 of pdk-cli's scripts/sync-spec.sh (pdk-cli PR #16). This repository's
+# sha256 of pdk-cli's scripts/sync-spec.sh (pdk-cli main, commit 6729eda). This repository's
 # copy must stay byte-identical; change pdk-cli first, then update this pin.
-CANONICAL_SYNC_SPEC_SHA256 = "543e3b10a824f1618eeae312eeefc437f7be6c48b18e0202c5ba6dfa32c151d1"
+CANONICAL_SYNC_SPEC_SHA256 = "0b85078b6df51e6d9217218825893426880502be9e19e851c16bd6898b8a6699"
 
 
 class RepoFilesTests(unittest.TestCase):
