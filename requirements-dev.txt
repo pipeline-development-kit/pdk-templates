@@ -1,0 +1,2 @@
+# Development tools installed by `just bootstrap`. Pin exact versions.
+PyYAML==6.0.3
