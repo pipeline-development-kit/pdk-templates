@@ -119,9 +119,6 @@ class RepositoryIsLintCleanTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 NESTED_DIRS = [".github/workflows", "templates/ts", "tests/fixtures/other", "sub/deeper"]
 
@@ -191,3 +188,7 @@ class CheckYamlMultiDocumentTests(LintTreeMixin, unittest.TestCase):
         root = self.copy_fixture("multidoc-good.yml", "multi.yml")
         result = run_script("check_yaml.py", root)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
