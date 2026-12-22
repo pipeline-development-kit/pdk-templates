@@ -110,7 +110,7 @@ new_project half_pinned_lock_with_only_version_fails_vendor_untouched \
   '{"version": "0.1.0", "sha256": null}'
 sync_with_tarball "$tarball"
 [ "$status" -ne 0 ]; check $? "expected non-zero exit"
-[ "$err" = 'sync-spec: spec.lock: "sha256" must be 64 hex characters when pinned (got: null)' ]; check $? "unexpected stderr"
+[ "$err" = 'sync-spec: spec.lock: "sha256" must be 64 lowercase hex characters when pinned (got: null)' ]; check $? "unexpected stderr"
 vendor_untouched; check $? "vendor/spec/ changed"
 curl_not_called; check $? "curl was called"
 finish
