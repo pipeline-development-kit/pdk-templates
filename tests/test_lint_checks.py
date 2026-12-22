@@ -39,7 +39,7 @@ class CheckJsonTests(LintTreeMixin, unittest.TestCase):
         root = self.copy_fixture("malformed.json", "bad.json")
         result = run_script("check_json.py", root)
         self.assertEqual(result.returncode, 1)
-        self.assertRegex(result.stderr, r"bad\.json:3:\d+: ")
+        self.assertRegex(result.stderr, r"bad\.json:4:1: Expecting value")
 
     def test_check_json_rejects_duplicate_keys(self):
         root = self.copy_fixture("duplicate.json", "dup.json")
