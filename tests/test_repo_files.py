@@ -13,6 +13,10 @@ from tests.helpers import REPO_ROOT, run
 CANONICAL_SYNC_SPEC_SHA256 = "0b85078b6df51e6d9217218825893426880502be9e19e851c16bd6898b8a6699"
 
 
+# sha256 of the Apache License 2.0 text as committed (same file as pdk-cli's LICENSE).
+LICENSE_SHA256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+
+
 class RepoFilesTests(unittest.TestCase):
     def read(self, rel: str) -> str:
         path = REPO_ROOT / rel
@@ -25,6 +29,10 @@ class RepoFilesTests(unittest.TestCase):
         self.assertIn("Version 2.0, January 2004", text)
         self.assertIn("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION", text)
         self.assertIn("END OF TERMS AND CONDITIONS", text)
+
+    def test_license_is_pinned_by_sha256(self):
+        data = (REPO_ROOT / "LICENSE").read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), LICENSE_SHA256)
 
     def test_spec_lock_is_committed_unpinned(self):
         lock = json.loads(self.read("spec.lock"))
